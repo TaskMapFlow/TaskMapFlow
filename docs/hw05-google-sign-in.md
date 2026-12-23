@@ -90,7 +90,7 @@ sequenceDiagram
 
 ## 6. HW05 Verification Matrix (T1–T5)
 
-> Automated unit/widget tests verify controller state, UI behavior, router guards, and provider isolation with fakes (`flutter test test/features/auth/` — 53/53 passed; `flutter analyze --fatal-infos` — 0 issues), and are **not** counted as real Google Sign-In verification. The single iOS simulator build (`flutter build ios --simulator --debug`) was blocked during `pod install` by an HTTPS TLS certificate error against `cdn.cocoapods.org` caused by the host machine clock being set to `2026-12-23`. Once macOS Date & Time is restored and Firebase Console Google provider is confirmed enabled, run `flutter run` and execute T1–T5 with two real Google accounts against Firebase project `taskmapflow`.
+> Automated unit/widget tests verify controller state, UI behavior, router guards, and provider isolation with fakes (`flutter test test/features/auth/` — 53/53 passed; `flutter analyze --fatal-infos` — 0 issues), and are **not** counted as real Google Sign-In verification. The iOS CocoaPods installation (`AppAuth`, `GTMAppAuth`, `GoogleSignIn 8.0.0`, `GTMSessionFetcher 3.5.0`) succeeded with full TLS verification enabled after forwarding the agent shell's `CURL_CA_BUNDLE` to CocoaPods/Typhoeus (`libcurl` `:cainfo`). T1–T5 below require live execution with two real Google accounts against Firebase project `taskmapflow`.
 
 | Test | Scenario & Steps | Expected Result | Actual Result | Screenshot Status |
 |---|---|---|---|---|
@@ -102,12 +102,12 @@ sequenceDiagram
 
 ## 7. Demo Video Shot List (2–4 Minutes)
 
-1. **0:00–0:25 — Intro & Login Screen**: Show TaskMapFlow Login screen in dark/light or TR/EN, highlighting existing email/password + guest options alongside the new **Continue with Google** button.
-2. **0:25–0:50 — T3 (Cancel Flow)**: Tap **Continue with Google**, cancel the Google sheet, show the short localized cancellation notice and stable Login screen.
-3. **0:50–1:35 — T1 (First-Time Login & Profile Bootstrap)**: Tap **Continue with Google**, sign in with Account A, show redirect to Home, open Profile tab showing Account A's name, and briefly show `users/{uidA}` created in Firebase Console.
-4. **1:35–2:20 — T2 (Persistence Across Sign-Out / Repeat Login)**: Edit Account A's bio/GitHub URL and create a test workspace, sign out from Profile, sign back in with Account A, and verify the same UID and preserved edits/workspace.
-5. **2:20–2:50 — T4 (Post-Logout Route Protection)**: Sign out from Profile, verify immediate return to Login screen, and attempt back navigation to show protected screens remain inaccessible.
-6. **2:50–3:35 — T5 (Second Google Account & Data Isolation)**: Tap **Continue with Google**, select Account B from the Google account picker, show Account B's separate profile and empty/separate workspaces (zero data from Account A), and confirm two distinct UIDs in Firebase Console.
+1. **0:00–0:20 — Intro (Team Endura & TaskMapFlow)**: Open with the **Team Endura** team name and **TaskMapFlow** app title clearly visible, then show the Login screen (existing email/password + guest options alongside the new **Continue with Google** button).
+2. **0:20–1:05 — T1 (First-Time Google Sign-In & Profile Bootstrap)**: Tap **Continue with Google**, sign in with Account A (new to TaskMapFlow), show automatic redirect to Home, open Profile tab showing Account A's display name, and briefly show `users/{uidA}` created in Firebase Console.
+3. **1:05–1:50 — T2 (Repeat Sign-In & Data Persistence)**: Edit Account A's profile (custom display name, bio, GitHub URL) and create a test workspace, sign out from Profile, sign back in with Account A via Google, and verify the same Firebase UID and preserved edits/workspace.
+4. **1:50–2:15 — T3 (Google Sign-In Cancellation)**: Sign out to return to `/login`, tap **Continue with Google**, dismiss/cancel Google's native sheet, and show the short localized cancellation notice on a stable, responsive Login screen with no crash.
+5. **2:15–2:45 — T4 (Post-Logout Route Protection)**: Sign in (or from an active session navigate to Profile/workspace), tap **Sign Out**, confirm immediate redirect to `/login`, and demonstrate that back navigation or attempting to access protected views stays blocked on `/login`.
+6. **2:45–3:35 — T5 (Second Google Account & Data Isolation)**: Tap **Continue with Google**, select Account B from the Google account picker, show Account B's separate profile and isolated workspaces (zero data from Account A), and confirm two distinct UIDs (`uidA != uidB`) in Firebase Console.
 
 ## 8. Out of Scope / Release Readiness Note
 
