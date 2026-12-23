@@ -40,6 +40,28 @@ final class CredentialAlreadyInUseFailure extends Failure {
       [super.message = 'Credential already in use']);
 }
 
+final class AuthCancelledFailure extends Failure {
+  const AuthCancelledFailure([super.message = 'Sign-in was cancelled']);
+}
+
+final class AccountExistsWithDifferentCredentialFailure extends Failure {
+  const AccountExistsWithDifferentCredentialFailure([
+    super.message = 'An account already exists with a different sign-in method',
+  ]);
+}
+
+final class ProfileBootstrapFailure extends Failure {
+  const ProfileBootstrapFailure([
+    super.message = 'Could not prepare user profile',
+  ]);
+}
+
+final class AuthProviderUnavailableFailure extends Failure {
+  const AuthProviderUnavailableFailure([
+    super.message = 'Sign-in provider is currently unavailable',
+  ]);
+}
+
 final class PermissionFailure extends Failure {
   const PermissionFailure([super.message = 'You do not have permission']);
 }

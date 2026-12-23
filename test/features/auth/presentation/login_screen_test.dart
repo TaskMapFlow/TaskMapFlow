@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,9 @@ import 'package:task_map_flow/core/result/result.dart';
 import 'package:task_map_flow/features/auth/domain/models/auth_state.dart';
 import 'package:task_map_flow/features/auth/domain/models/auth_user.dart';
 import 'package:task_map_flow/features/auth/presentation/providers/auth_providers.dart';
+import 'package:task_map_flow/features/workspaces/presentation/providers/workspace_providers.dart';
 import '../../../helpers/fake_auth_repository.dart';
+import '../../../helpers/fake_workspace_repository.dart';
 
 void main() {
   late SharedPreferences prefs;
@@ -25,6 +28,8 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         authRepositoryProvider.overrideWithValue(fakeRepo),
+        workspaceRepositoryProvider
+            .overrideWithValue(FakeWorkspaceRepository()),
       ],
       child: TaskMapFlowApp(
         firebaseReady: true,
@@ -41,6 +46,7 @@ void main() {
       expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
       expect(find.byKey(const Key('loginPasswordField')), findsOneWidget);
       expect(find.byKey(const Key('signInSubmitButton')), findsOneWidget);
+      expect(find.byKey(const Key('googleSignInButton')), findsOneWidget);
       expect(find.byKey(const Key('guestSignInButton')), findsOneWidget);
       expect(find.byKey(const Key('forgotPasswordButton')), findsOneWidget);
       expect(find.byKey(const Key('goToRegisterButton')), findsOneWidget);
@@ -157,6 +163,106 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Sign In'), findsWidgets);
+      expect(find.text('Continue with Google'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Google sign-in cancellation shows localized notice without crash',
+        (tester) async {
+      fakeRepo.googleSignInResult = const Err<AuthUser>(AuthCancelledFailure());
+
+      await tester.pumpWidget(buildTestApp(locale: const Locale('en')));
+      await tester.pumpAndSettle();
+
+      final googleBtn = find.byKey(const Key('googleSignInButton'));
+      await tester.ensureVisible(googleBtn);
+      await tester.tap(googleBtn);
+      await tester.pumpAndSettle();
+
+      expect(fakeRepo.googleSignInCallCount, 1);
+      expect(find.byKey(const Key('loginInfoBanner')), findsOneWidget);
+      expect(find.text('Google sign-in was cancelled.'), findsOneWidget);
+      expect(find.byKey(const Key('googleSignInButton')), findsOneWidget);
+    });
+
+    testWidgets('Google sign-in shows loading state and blocks double submit',
+        (tester) async {
+      final completer = Completer<Result<AuthUser>>();
+      fakeRepo.googleSignInCompleter = completer;
+
+      await tester.pumpWidget(buildTestApp(locale: const Locale('en')));
+      await tester.pumpAndSettle();
+
+      final googleBtn = find.byKey(const Key('googleSignInButton'));
+      await tester.ensureVisible(googleBtn);
+      await tester.tap(googleBtn);
+      await tester.pump();
+
+      // Second tap while loading must be ignored
+      await tester.tap(googleBtn);
+      await tester.pump();
+
+      expect(fakeRepo.googleSignInCallCount, 1);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      completer.complete(const Err<AuthUser>(AuthCancelledFailure()));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Google provider conflict displays clear non-merging message',
+        (tester) async {
+      fakeRepo.googleSignInResult = const Err<AuthUser>(
+        AccountExistsWithDifferentCredentialFailure(),
+      );
+
+      await tester.pumpWidget(buildTestApp(locale: const Locale('en')));
+      await tester.pumpAndSettle();
+
+      final googleBtn = find.byKey(const Key('googleSignInButton'));
+      await tester.ensureVisible(googleBtn);
+      await tester.tap(googleBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('loginErrorBanner')), findsOneWidget);
+      expect(
+        find.textContaining('Automatic account merging is disabled'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('profile bootstrap failure stays on login and offers retry',
+        (tester) async {
+      fakeRepo.googleSignInResult =
+          const Err<AuthUser>(ProfileBootstrapFailure());
+
+      await tester.pumpWidget(buildTestApp(locale: const Locale('en')));
+      await tester.pumpAndSettle();
+
+      final googleBtn = find.byKey(const Key('googleSignInButton'));
+      await tester.ensureVisible(googleBtn);
+      await tester.tap(googleBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('loginErrorBanner')), findsOneWidget);
+      expect(find.byKey(const Key('retryGoogleSignInButton')), findsOneWidget);
+      expect(find.text('Home'), findsNothing);
+
+      // Retry succeeds
+      fakeRepo.googleSignInResult = const Success(AuthUser(
+        id: 'google-retry-uid',
+        email: 'retry@example.com',
+        displayName: 'Retry User',
+        isAnonymous: false,
+        isEmailVerified: true,
+      ));
+      await tester.ensureVisible(
+        find.byKey(const Key('retryGoogleSignInButton')),
+      );
+      await tester.tap(find.byKey(const Key('retryGoogleSignInButton')));
+      await tester.pumpAndSettle();
+
+      expect(fakeRepo.googleSignInCallCount, 2);
+      expect(find.text('Home'), findsOneWidget);
     });
   });
 }

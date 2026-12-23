@@ -1190,4 +1190,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String partialCalendarWarning(int failedCount) {
     return 'Some workspaces could not be loaded ($failedCount areas).';
   }
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get orDivider => 'or';
+
+  @override
+  String get authGoogleCancelled => 'Google sign-in was cancelled.';
+
+  @override
+  String get authErrorAccountExistsDifferentCredential =>
+      'An account already exists with this email using a different sign-in method. Automatic account merging is disabled. Sign in with your existing method first to link accounts.';
+
+  @override
+  String get authErrorProfileBootstrap =>
+      'Could not prepare your profile. Please check your connection and try again.';
+
+  @override
+  String get authErrorProviderUnavailable =>
+      'Google sign-in is currently unavailable. Please try again later or use another sign-in method.';
 }

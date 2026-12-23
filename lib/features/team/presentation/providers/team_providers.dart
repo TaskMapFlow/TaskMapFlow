@@ -10,8 +10,12 @@ final teamRepositoryProvider = Provider<TeamRepository>((ref) {
   return FirebaseTeamRepository();
 });
 
-final workspaceMembersStreamProvider =
-    StreamProvider.family<List<WorkspaceMember>, String>((ref, workspaceId) {
+final workspaceMembersStreamProvider = StreamProvider.autoDispose
+    .family<List<WorkspaceMember>, String>((ref, workspaceId) {
+  final uid = ref.watch(currentUserIdProvider);
+  if (uid == null || uid.isEmpty || workspaceId.isEmpty) {
+    return Stream.value(const []);
+  }
   final repo = ref.watch(teamRepositoryProvider);
   return repo.watchMembers(workspaceId).map((result) => switch (result) {
         Success(:final value) => value,
@@ -20,9 +24,9 @@ final workspaceMembersStreamProvider =
 });
 
 final currentUserMemberRoleProvider =
-    StreamProvider.family<MemberRole?, String>((ref, workspaceId) {
+    StreamProvider.autoDispose.family<MemberRole?, String>((ref, workspaceId) {
   final uid = ref.watch(currentUserIdProvider);
-  if (uid == null || uid.isEmpty) {
+  if (uid == null || uid.isEmpty || workspaceId.isEmpty) {
     return Stream.value(null);
   }
   final repo = ref.watch(teamRepositoryProvider);

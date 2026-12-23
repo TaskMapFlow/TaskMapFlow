@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_map_flow/core/errors/failure.dart';
 import 'package:task_map_flow/core/result/result.dart';
+import 'package:task_map_flow/features/auth/data/repositories/firebase_auth_repository.dart';
 import 'package:task_map_flow/features/auth/domain/models/auth_user.dart';
 import 'package:task_map_flow/features/auth/presentation/providers/auth_providers.dart';
+import 'package:task_map_flow/features/profile/data/repositories/firebase_profile_repository.dart';
+import 'package:task_map_flow/features/profile/domain/models/user_profile.dart';
 import '../../../helpers/fake_auth_repository.dart';
+import '../../../helpers/fake_profile_repository.dart';
 
 void main() {
   group('AuthController Tests', () {
@@ -146,6 +151,147 @@ void main() {
       final signOutRes = await controller.signOut();
       expect(signOutRes.isSuccess, isTrue);
       expect(fakeRepo.signOutCallCount, 1);
+    });
+
+    test('signInWithGoogle success transitions state to data(null)', () async {
+      final controller = container.read(authControllerProvider.notifier);
+
+      final result = await controller.signInWithGoogle();
+
+      expect(result.isSuccess, isTrue);
+      expect(fakeRepo.googleSignInCallCount, 1);
+      expect(
+        container.read(authControllerProvider),
+        const AsyncValue<void>.data(null),
+      );
+    });
+
+    test('signInWithGoogle cancellation keeps normal data(null) state',
+        () async {
+      fakeRepo.googleSignInResult = const Err<AuthUser>(AuthCancelledFailure());
+      final controller = container.read(authControllerProvider.notifier);
+
+      final result = await controller.signInWithGoogle();
+
+      expect(result, isA<Err<AuthUser>>());
+      expect((result as Err<AuthUser>).failure, isA<AuthCancelledFailure>());
+      expect(
+        container.read(authControllerProvider),
+        const AsyncValue<void>.data(null),
+      );
+    });
+
+    test('signInWithGoogle provider conflict and bootstrap failures set error',
+        () async {
+      final controller = container.read(authControllerProvider.notifier);
+
+      fakeRepo.googleSignInResult = const Err<AuthUser>(
+        AccountExistsWithDifferentCredentialFailure(),
+      );
+      final conflictRes = await controller.signInWithGoogle();
+      expect(conflictRes.isError, isTrue);
+      expect(container.read(authControllerProvider).hasError, isTrue);
+
+      fakeRepo.googleSignInResult =
+          const Err<AuthUser>(ProfileBootstrapFailure());
+      final bootstrapRes = await controller.signInWithGoogle();
+      expect(bootstrapRes.isError, isTrue);
+      expect(container.read(authControllerProvider).hasError, isTrue);
+    });
+
+    test('signInWithGoogle prevents concurrent double submission', () async {
+      final completer = Completer<Result<AuthUser>>();
+      fakeRepo.googleSignInCompleter = completer;
+      final controller = container.read(authControllerProvider.notifier);
+
+      final firstFuture = controller.signInWithGoogle();
+      expect(container.read(authControllerProvider).isLoading, isTrue);
+
+      final secondResult = await controller.signInWithGoogle();
+      expect(secondResult.isError, isTrue);
+      expect(fakeRepo.googleSignInCallCount, 1);
+
+      completer.complete(
+        const Success(AuthUser(
+          id: 'google-uid-1',
+          email: 'user1@example.com',
+          displayName: 'Google One',
+          isAnonymous: false,
+          isEmailVerified: true,
+        )),
+      );
+
+      final firstResult = await firstFuture;
+      expect(firstResult.isSuccess, isTrue);
+      expect(container.read(authControllerProvider).isLoading, isFalse);
+    });
+
+    test('resolveInitialDisplayName and sanitizeInitialDisplayName fallbacks',
+        () {
+      expect(
+        FirebaseAuthRepository.resolveInitialDisplayName(
+          userDisplayName: 'Ada Lovelace',
+          providerDisplayName: 'Ignored',
+          email: 'ada@example.com',
+        ),
+        'Ada Lovelace',
+      );
+      expect(
+        FirebaseAuthRepository.resolveInitialDisplayName(
+          userDisplayName: '   ',
+          providerDisplayName: null,
+          email: 'ada.lovelace@example.com',
+        ),
+        'ada.lovelace',
+      );
+      expect(
+        FirebaseAuthRepository.resolveInitialDisplayName(
+          userDisplayName: null,
+          providerDisplayName: null,
+          email: null,
+        ),
+        'TaskMapFlow User',
+      );
+      final overlong = 'A' * 140;
+      expect(
+        FirebaseProfileRepository.sanitizeInitialDisplayName(overlong).length,
+        100,
+      );
+    });
+
+    test('ensureProfileExists creates once and preserves user edits on repeat',
+        () async {
+      final profileRepo = FakeProfileRepository();
+
+      final createdRes = await profileRepo.ensureProfileExists(
+        userId: 'google-uid-1',
+        displayName: 'Google Original',
+      );
+      expect(createdRes.isSuccess, isTrue);
+      final created = (createdRes as Success<UserProfile>).value;
+      expect(created.displayName, 'Google Original');
+      expect(created.bio, '');
+      expect(created.githubUrl, '');
+
+      // User edits bio, GitHub URL, and display name
+      await profileRepo.saveProfile(
+        created.copyWith(
+          displayName: 'Custom Display Name',
+          bio: 'Mobile developer',
+          githubUrl: 'https://github.com/taskmapflow',
+        ),
+      );
+
+      // Repeat sign-in must NOT overwrite user edits with Google profile data
+      final repeatRes = await profileRepo.ensureProfileExists(
+        userId: 'google-uid-1',
+        displayName: 'Google Original',
+      );
+      expect(repeatRes.isSuccess, isTrue);
+      final preserved = (repeatRes as Success<UserProfile>).value;
+      expect(preserved.displayName, 'Custom Display Name');
+      expect(preserved.bio, 'Mobile developer');
+      expect(preserved.githubUrl, 'https://github.com/taskmapflow');
     });
   });
 }

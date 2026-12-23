@@ -26,6 +26,30 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
+  Future<Result<UserProfile>> ensureProfileExists({
+    required String userId,
+    required String displayName,
+  }) async {
+    final existing = _profiles[userId];
+    if (existing != null) {
+      return Success(existing);
+    }
+    final now = DateTime.now();
+    final created = UserProfile(
+      id: userId,
+      displayName:
+          displayName.trim().isEmpty ? 'TaskMapFlow User' : displayName.trim(),
+      bio: '',
+      githubUrl: '',
+      createdAt: now,
+      updatedAt: now,
+    );
+    _profiles[userId] = created;
+    _getController(userId).add(Success(created));
+    return Success(created);
+  }
+
+  @override
   Future<Result<UserProfile>> saveProfile(UserProfile profile) async {
     _profiles[profile.id] = profile;
     _getController(profile.id).add(Success(profile));

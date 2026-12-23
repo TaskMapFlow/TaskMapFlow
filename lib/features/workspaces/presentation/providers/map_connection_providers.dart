@@ -32,11 +32,12 @@ final mapConnectionsStreamProvider =
 });
 
 /// Indicates whether the user is in "Connect Workspaces" mode on the map
-final isConnectingModeProvider = StateProvider<bool>((ref) => false);
+final isConnectingModeProvider =
+    StateProvider.autoDispose<bool>((ref) => false);
 
 /// The workspace ID selected as the source for a new connection
 final connectingSourceWorkspaceIdProvider =
-    StateProvider<String?>((ref) => null);
+    StateProvider.autoDispose<String?>((ref) => null);
 
 final mapConnectionControllerProvider =
     StateNotifierProvider<MapConnectionController, AsyncValue<void>>((ref) {

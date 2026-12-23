@@ -825,5 +825,17 @@
     "placeholders": {
       "failedCount": {"type": "int"}
     }
-  }
+  },
+  "continueWithGoogle": "Continue with Google",
+  "@continueWithGoogle": {"description": "Google sign-in button label"},
+  "orDivider": "or",
+  "@orDivider": {"description": "Divider label between sign-in methods"},
+  "authGoogleCancelled": "Google sign-in was cancelled.",
+  "@authGoogleCancelled": {"description": "Short message shown when the user cancels Google sign-in"},
+  "authErrorAccountExistsDifferentCredential": "An account already exists with this email using a different sign-in method. Automatic account merging is disabled. Sign in with your existing method first to link accounts.",
+  "@authErrorAccountExistsDifferentCredential": {"description": "Error shown on provider conflict during social sign-in"},
+  "authErrorProfileBootstrap": "Could not prepare your profile. Please check your connection and try again.",
+  "@authErrorProfileBootstrap": {"description": "Error shown when creating or verifying the user profile fails during sign-in"},
+  "authErrorProviderUnavailable": "Google sign-in is currently unavailable. Please try again later or use another sign-in method.",
+  "@authErrorProviderUnavailable": {"description": "Error shown when the Google sign-in provider cannot complete sign-in"}
 }

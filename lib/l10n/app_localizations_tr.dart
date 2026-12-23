@@ -1193,4 +1193,25 @@ class AppLocalizationsTr extends AppLocalizations {
   String partialCalendarWarning(int failedCount) {
     return 'Bazı alanların verileri yüklenemedi ($failedCount alan).';
   }
+
+  @override
+  String get continueWithGoogle => 'Google ile giriş yap';
+
+  @override
+  String get orDivider => 'veya';
+
+  @override
+  String get authGoogleCancelled => 'Google ile giriş iptal edildi.';
+
+  @override
+  String get authErrorAccountExistsDifferentCredential =>
+      'Bu e-posta ile farklı bir giriş yöntemine bağlı bir hesap zaten mevcut. Otomatik hesap birleştirme kapalıdır. Hesapları bağlamak için önce mevcut yönteminizle giriş yapın.';
+
+  @override
+  String get authErrorProfileBootstrap =>
+      'Profil kaydınız hazırlanamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get authErrorProviderUnavailable =>
+      'Google ile giriş şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin veya başka bir giriş yöntemi kullanın.';
 }

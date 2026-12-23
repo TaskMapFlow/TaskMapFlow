@@ -8,6 +8,8 @@ class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     AuthStatus initialStatus = const AuthUnauthenticated(),
     this.signInResult,
+    this.googleSignInResult,
+    this.googleSignInCompleter,
     this.signUpResult,
     this.guestResult,
     this.linkResult,
@@ -24,6 +26,8 @@ class FakeAuthRepository implements AuthRepository {
   AuthUser? _user;
 
   Result<AuthUser>? signInResult;
+  Result<AuthUser>? googleSignInResult;
+  Completer<Result<AuthUser>>? googleSignInCompleter;
   Result<AuthUser>? signUpResult;
   Result<AuthUser>? guestResult;
   Result<AuthUser>? linkResult;
@@ -33,6 +37,7 @@ class FakeAuthRepository implements AuthRepository {
   Result<void>? signOutResult;
 
   int signInCallCount = 0;
+  int googleSignInCallCount = 0;
   int signUpCallCount = 0;
   int guestCallCount = 0;
   int linkCallCount = 0;
@@ -69,6 +74,26 @@ class FakeAuthRepository implements AuthRepository {
           isAnonymous: false,
           isEmailVerified: true,
         ));
+    if (res is Success<AuthUser>) {
+      _user = res.value;
+      setStatus(AuthAuthenticated(res.value));
+    }
+    return res;
+  }
+
+  @override
+  Future<Result<AuthUser>> signInWithGoogle() async {
+    googleSignInCallCount++;
+    final res = googleSignInCompleter != null
+        ? await googleSignInCompleter!.future
+        : (googleSignInResult ??
+            const Success(AuthUser(
+              id: 'google-user-id',
+              email: 'google.user@example.com',
+              displayName: 'Google User',
+              isAnonymous: false,
+              isEmailVerified: true,
+            )));
     if (res is Success<AuthUser>) {
       _user = res.value;
       setStatus(AuthAuthenticated(res.value));

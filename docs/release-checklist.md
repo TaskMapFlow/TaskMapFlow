@@ -12,8 +12,8 @@
 - [x] Language selector (TR/EN) on login screen with persistent user preference across app restarts.
 - [x] Session state management from Firebase Auth stream without screen flashing.
 - [x] Denial-of-access (Deny-All) maintained on Firestore and Storage rules regardless of auth status.
-- [ ] Social logins (Sign in with Apple, Google Sign-In) intentionally excluded from Phase 2A and scheduled for subsequent phases. Non-functional placeholder buttons are omitted from the UI.
-- [ ] **Release Readiness**: This build is a Phase 2A milestone build and is **NOT** declared production/App Store release-ready until full account deletion, App Check enforcement, and App Store review compliance are finalized.
+- [ ] Social logins: Google Sign-In implemented on LoginScreen for HW05 (pending manual real-account T1–T5 verification; guest-to-Google linking excluded from HW05). Sign in with Apple remains unimplemented and is still required before App Store submission.
+- [ ] **Release Readiness**: This build is **NOT** declared production/App Store release-ready until Sign in with Apple, full account deletion, App Check enforcement, and App Store review compliance are finalized.
 
 ## Sign in with Apple & Social Logins (Phase 2B - Next Phase)
 
@@ -24,7 +24,8 @@ Apple requires Sign in with Apple if any third-party login (Google, etc.) is off
 - [ ] Handle both real name disclosure and private email relay
 - [ ] Test Apple sign-in on a real device (simulator has limitations)
 - [ ] Implement token revocation on account deletion (required by Apple)
-- [ ] Google Sign-In integration and credential linking
+- [x] Google Sign-In integration on LoginScreen (Firebase Auth + idempotent `users/{uid}` bootstrap; manual T1–T5 real-account verification pending)
+- [ ] Guest-to-Google credential linking (`linkWithCredential`) — deferred beyond HW05
 
 ## Account Deletion (Mandatory Blocker for App Store Submission)
 

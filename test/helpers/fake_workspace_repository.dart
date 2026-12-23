@@ -27,9 +27,16 @@ class FakeWorkspaceRepository implements WorkspaceRepository {
   @override
   Stream<Result<List<Workspace>>> watchWorkspaces(String ownerId) {
     scheduleMicrotask(() {
-      _wsStreamController.add(Success(List.unmodifiable(_workspaces)));
+      if (!_wsStreamController.isClosed) {
+        _wsStreamController.add(Success(List.unmodifiable(_workspaces)));
+      }
     });
-    return _wsStreamController.stream;
+    return _wsStreamController.stream.map((result) => switch (result) {
+          Success(:final value) => Success(
+              value.where((w) => w.ownerId == ownerId).toList(),
+            ),
+          Err(:final failure) => Err(failure),
+        });
   }
 
   @override
@@ -44,9 +51,16 @@ class FakeWorkspaceRepository implements WorkspaceRepository {
   @override
   Stream<Result<List<MapNode>>> watchMapNodes(String ownerId) {
     scheduleMicrotask(() {
-      _nodesStreamController.add(Success(List.unmodifiable(_nodes)));
+      if (!_nodesStreamController.isClosed) {
+        _nodesStreamController.add(Success(List.unmodifiable(_nodes)));
+      }
     });
-    return _nodesStreamController.stream;
+    return _nodesStreamController.stream.map((result) => switch (result) {
+          Success(:final value) => Success(
+              value.where((n) => n.ownerId == ownerId).toList(),
+            ),
+          Err(:final failure) => Err(failure),
+        });
   }
 
   @override

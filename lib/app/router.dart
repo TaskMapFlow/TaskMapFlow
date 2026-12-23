@@ -11,8 +11,18 @@ import 'package:task_map_flow/features/auth/presentation/screens/login_screen.da
 import 'package:task_map_flow/features/auth/presentation/screens/register_screen.dart';
 import 'package:task_map_flow/features/auth/presentation/screens/verify_email_screen.dart';
 import 'package:task_map_flow/features/home/presentation/home_screen.dart';
+import 'package:task_map_flow/features/home/presentation/providers/home_view_providers.dart';
 import 'package:task_map_flow/features/manage/presentation/manage_screen.dart';
+import 'package:task_map_flow/features/manage/presentation/providers/manage_view_providers.dart';
+import 'package:task_map_flow/features/notes/presentation/providers/note_providers.dart';
 import 'package:task_map_flow/features/profile/presentation/profile_screen.dart';
+import 'package:task_map_flow/features/profile/presentation/providers/profile_providers.dart';
+import 'package:task_map_flow/features/study_plan/presentation/providers/study_plan_providers.dart';
+import 'package:task_map_flow/features/tasks/presentation/providers/sprint_providers.dart';
+import 'package:task_map_flow/features/tasks/presentation/providers/task_providers.dart';
+import 'package:task_map_flow/features/team/presentation/providers/team_providers.dart';
+import 'package:task_map_flow/features/workspaces/presentation/providers/map_connection_providers.dart';
+import 'package:task_map_flow/features/workspaces/presentation/providers/workspace_providers.dart';
 import 'package:task_map_flow/features/workspaces/presentation/screens/workspace_detail_screen.dart';
 
 class RouterNotifier extends ChangeNotifier {
@@ -20,10 +30,54 @@ class RouterNotifier extends ChangeNotifier {
     _ref.listen<AuthStatus>(authStatusProvider, (_, __) {
       notifyListeners();
     });
+    _ref.listen<String?>(currentUserIdProvider, (previousUid, nextUid) {
+      if (previousUid != null && previousUid != nextUid) {
+        _invalidateUserScopedProviders();
+      }
+    });
   }
 
   final Ref _ref;
   AuthStatus get status => _ref.read(authStatusProvider);
+
+  /// Clears all active user-bound Riverpod state and Firestore stream
+  /// subscriptions on sign-out or account switch so data never leaks across
+  /// accounts.
+  void _invalidateUserScopedProviders() {
+    void invalidateIfExists(ProviderBase<Object?> provider) {
+      if (_ref.exists(provider)) {
+        _ref.invalidate(provider);
+      }
+    }
+
+    invalidateIfExists(userProfileStreamProvider);
+    invalidateIfExists(workspacesStreamProvider);
+    invalidateIfExists(joinedWorkspacesStreamProvider);
+    invalidateIfExists(mapNodesStreamProvider);
+    invalidateIfExists(mapConnectionsStreamProvider);
+    invalidateIfExists(assignedTasksStreamProvider);
+    invalidateIfExists(dailyWorkSummaryProvider);
+    invalidateIfExists(manageCalendarSummaryProvider);
+    invalidateIfExists(isEditModeProvider);
+    invalidateIfExists(isConnectingModeProvider);
+    invalidateIfExists(connectingSourceWorkspaceIdProvider);
+    invalidateIfExists(profileControllerProvider);
+    invalidateIfExists(workspaceControllerProvider);
+    invalidateIfExists(taskControllerProvider);
+    invalidateIfExists(sprintControllerProvider);
+    invalidateIfExists(noteControllerProvider);
+    invalidateIfExists(studyPlanControllerProvider);
+    invalidateIfExists(mapConnectionControllerProvider);
+
+    // Family providers only invalidate currently instantiated family entries.
+    _ref.invalidate(tasksStreamProvider);
+    _ref.invalidate(sprintsStreamProvider);
+    _ref.invalidate(topicsStreamProvider);
+    _ref.invalidate(studySessionsStreamProvider);
+    _ref.invalidate(noteListProvider);
+    _ref.invalidate(workspaceMembersStreamProvider);
+    _ref.invalidate(currentUserMemberRoleProvider);
+  }
 }
 
 final routerNotifierProvider = Provider<RouterNotifier>((ref) {
@@ -143,14 +197,16 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _AppShell extends StatelessWidget {
+class _AppShell extends ConsumerWidget {
   const _AppShell({required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final uid = ref.watch(currentUserIdProvider);
     return Scaffold(
+      key: ValueKey('appShell_${uid ?? 'none'}'),
       body: shell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,

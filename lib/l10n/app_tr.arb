@@ -825,5 +825,17 @@
     "placeholders": {
       "failedCount": {"type": "int"}
     }
-  }
+  },
+  "continueWithGoogle": "Google ile giriş yap",
+  "@continueWithGoogle": {"description": "Google ile giriş butonu etiketi"},
+  "orDivider": "veya",
+  "@orDivider": {"description": "Giriş yöntemleri arasındaki ayırıcı metin"},
+  "authGoogleCancelled": "Google ile giriş iptal edildi.",
+  "@authGoogleCancelled": {"description": "Kullanıcı Google giriş penceresini kapattığında gösterilen kısa mesaj"},
+  "authErrorAccountExistsDifferentCredential": "Bu e-posta ile farklı bir giriş yöntemine bağlı bir hesap zaten mevcut. Otomatik hesap birleştirme kapalıdır. Hesapları bağlamak için önce mevcut yönteminizle giriş yapın.",
+  "@authErrorAccountExistsDifferentCredential": {"description": "Sağlayıcı çakışması durumunda gösterilen hata mesajı"},
+  "authErrorProfileBootstrap": "Profil kaydınız hazırlanamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.",
+  "@authErrorProfileBootstrap": {"description": "Giriş sırasında profil kaydı oluşturma veya doğrulama başarısız olduğunda gösterilen hata"},
+  "authErrorProviderUnavailable": "Google ile giriş şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin veya başka bir giriş yöntemi kullanın.",
+  "@authErrorProviderUnavailable": {"description": "Google giriş sağlayıcısı kullanılamadığında gösterilen hata"}
 }

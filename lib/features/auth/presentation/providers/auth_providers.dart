@@ -8,10 +8,21 @@ import 'package:task_map_flow/features/auth/data/repositories/firebase_auth_repo
 import 'package:task_map_flow/features/auth/domain/models/auth_state.dart';
 import 'package:task_map_flow/features/auth/domain/models/auth_user.dart';
 import 'package:task_map_flow/features/auth/domain/repositories/auth_repository.dart';
+import 'package:task_map_flow/features/profile/presentation/providers/profile_providers.dart';
 
 /// Provider for [AuthRepository]. Can be overridden in tests or composition root.
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return FirebaseAuthRepository();
+  return FirebaseAuthRepository(
+    ensureUserProfile: ({required userId, required displayName}) async {
+      final result = await ref
+          .read(profileRepositoryProvider)
+          .ensureProfileExists(userId: userId, displayName: displayName);
+      return switch (result) {
+        Success() => const Success(null),
+        Err(:final failure) => Err(failure),
+      };
+    },
+  );
 });
 
 /// Stream of auth status changes.
@@ -106,6 +117,9 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     required String email,
     required String password,
   }) async {
+    if (state.isLoading) {
+      return const Err(AuthCancelledFailure());
+    }
     state = const AsyncValue.loading();
     final result = await _repository.signInWithEmailAndPassword(
       email: email,
@@ -113,6 +127,25 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     );
     if (result is Err<AuthUser>) {
       state = AsyncValue.error(result.failure, StackTrace.current);
+    } else {
+      state = const AsyncValue.data(null);
+    }
+    return result;
+  }
+
+  Future<Result<AuthUser>> signInWithGoogle() async {
+    if (state.isLoading) {
+      return const Err(AuthCancelledFailure());
+    }
+    state = const AsyncValue.loading();
+    final result = await _repository.signInWithGoogle();
+    if (result case Err(:final failure)) {
+      if (failure is AuthCancelledFailure) {
+        // User cancelling the Google prompt is a normal outcome, not an error.
+        state = const AsyncValue.data(null);
+      } else {
+        state = AsyncValue.error(failure, StackTrace.current);
+      }
     } else {
       state = const AsyncValue.data(null);
     }
@@ -141,6 +174,9 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
   }
 
   Future<Result<AuthUser>> signInAnonymously() async {
+    if (state.isLoading) {
+      return const Err(AuthCancelledFailure());
+    }
     state = const AsyncValue.loading();
     final result = await _repository.signInAnonymously();
     if (result is Err<AuthUser>) {
@@ -226,6 +262,11 @@ String mapAuthFailureToMessage(BuildContext context, Failure failure) {
     WeakPasswordFailure() => l10n.authErrorWeakPassword,
     TooManyRequestsFailure() => l10n.authErrorTooManyRequests,
     CredentialAlreadyInUseFailure() => l10n.linkAccountConflict,
+    AuthCancelledFailure() => l10n.authGoogleCancelled,
+    AccountExistsWithDifferentCredentialFailure() =>
+      l10n.authErrorAccountExistsDifferentCredential,
+    ProfileBootstrapFailure() => l10n.authErrorProfileBootstrap,
+    AuthProviderUnavailableFailure() => l10n.authErrorProviderUnavailable,
     NetworkFailure() => l10n.authErrorNetwork,
     _ => l10n.authErrorUnknown,
   };

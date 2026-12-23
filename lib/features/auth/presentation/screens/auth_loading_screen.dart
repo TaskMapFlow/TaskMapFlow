@@ -32,7 +32,7 @@ class AuthLoadingScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  status.message,
+                  l10n.authErrorUnknown,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),

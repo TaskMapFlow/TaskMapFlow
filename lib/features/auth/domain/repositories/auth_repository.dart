@@ -16,6 +16,10 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  /// Sign in with Google via the official Google Sign-In SDK and exchange
+  /// credentials with Firebase Authentication.
+  Future<Result<AuthUser>> signInWithGoogle();
+
   /// Create a new account with email, password, and initial name.
   Future<Result<AuthUser>> signUpWithEmailAndPassword({
     required String name,

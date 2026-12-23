@@ -2317,6 +2317,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some workspaces could not be loaded ({failedCount} areas).'**
   String partialCalendarWarning(int failedCount);
+
+  /// Google sign-in button label
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// Divider label between sign-in methods
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get orDivider;
+
+  /// Short message shown when the user cancels Google sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in was cancelled.'**
+  String get authGoogleCancelled;
+
+  /// Error shown on provider conflict during social sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'An account already exists with this email using a different sign-in method. Automatic account merging is disabled. Sign in with your existing method first to link accounts.'**
+  String get authErrorAccountExistsDifferentCredential;
+
+  /// Error shown when creating or verifying the user profile fails during sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare your profile. Please check your connection and try again.'**
+  String get authErrorProfileBootstrap;
+
+  /// Error shown when the Google sign-in provider cannot complete sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is currently unavailable. Please try again later or use another sign-in method.'**
+  String get authErrorProviderUnavailable;
 }
 
 class _AppLocalizationsDelegate

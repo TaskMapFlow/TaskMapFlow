@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:task_map_flow/app/theme.dart';
+import 'package:task_map_flow/core/errors/failure.dart';
 import 'package:task_map_flow/core/extensions/context_extensions.dart';
 import 'package:task_map_flow/core/result/result.dart';
 import 'package:task_map_flow/features/auth/presentation/providers/auth_providers.dart';
 import 'package:task_map_flow/features/auth/presentation/widgets/abstract_spheres_header.dart';
 import 'package:task_map_flow/features/auth/presentation/widgets/auth_form_components.dart';
+
+enum _LoginAction { email, google, guest }
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -20,7 +23,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  String? _errorMessage;
+  String? _statusMessage;
+  bool _isInfoNotice = false;
+  bool _canRetryGoogle = false;
+  _LoginAction? _activeAction;
 
   @override
   void dispose() {
@@ -30,8 +36,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submitSignIn() async {
+    if (ref.read(authControllerProvider).isLoading) return;
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _errorMessage = null);
+    setState(() {
+      _statusMessage = null;
+      _isInfoNotice = false;
+      _canRetryGoogle = false;
+      _activeAction = _LoginAction.email;
+    });
 
     final email = _emailController.text;
     final password = _passwordController.text;
@@ -44,24 +56,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
 
     if (mounted) {
-      if (result case Err(:final failure)) {
-        setState(() {
-          _errorMessage = mapAuthFailureToMessage(context, failure);
-        });
-      }
+      setState(() {
+        _activeAction = null;
+        if (result case Err(:final failure)) {
+          _statusMessage = mapAuthFailureToMessage(context, failure);
+          _isInfoNotice = false;
+          _canRetryGoogle = false;
+        }
+      });
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (ref.read(authControllerProvider).isLoading) return;
+    setState(() {
+      _statusMessage = null;
+      _isInfoNotice = false;
+      _canRetryGoogle = false;
+      _activeAction = _LoginAction.google;
+    });
+
+    final result =
+        await ref.read(authControllerProvider.notifier).signInWithGoogle();
+
+    if (mounted) {
+      setState(() {
+        _activeAction = null;
+        if (result case Err(:final failure)) {
+          _statusMessage = mapAuthFailureToMessage(context, failure);
+          _isInfoNotice = failure is AuthCancelledFailure;
+          _canRetryGoogle = failure is ProfileBootstrapFailure;
+        }
+      });
     }
   }
 
   Future<void> _continueAsGuest() async {
-    setState(() => _errorMessage = null);
+    if (ref.read(authControllerProvider).isLoading) return;
+    setState(() {
+      _statusMessage = null;
+      _isInfoNotice = false;
+      _canRetryGoogle = false;
+      _activeAction = _LoginAction.guest;
+    });
     final result =
         await ref.read(authControllerProvider.notifier).signInAnonymously();
     if (mounted) {
-      if (result case Err(:final failure)) {
-        setState(() {
-          _errorMessage = mapAuthFailureToMessage(context, failure);
-        });
-      }
+      setState(() {
+        _activeAction = null;
+        if (result case Err(:final failure)) {
+          _statusMessage = mapAuthFailureToMessage(context, failure);
+          _isInfoNotice = false;
+          _canRetryGoogle = false;
+        }
+      });
     }
   }
 
@@ -128,37 +176,80 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Error banner if any
-                          if (_errorMessage != null) ...[
+                          // Status / error banner if any
+                          if (_statusMessage != null) ...[
                             Container(
+                              key: Key(
+                                _isInfoNotice
+                                    ? 'loginInfoBanner'
+                                    : 'loginErrorBanner',
+                              ),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .errorContainer,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.error_outline_rounded,
-                                    size: 20,
-                                    color: Theme.of(context)
+                                color: _isInfoNotice
+                                    ? (isDark
+                                        ? AppColors.darkSurface
+                                        : AppColors.lightSurface)
+                                    : Theme.of(context)
                                         .colorScheme
-                                        .onErrorContainer,
+                                        .errorContainer,
+                                borderRadius: BorderRadius.circular(12),
+                                border: _isInfoNotice
+                                    ? Border.all(
+                                        color: isDark
+                                            ? AppColors.darkInputBorder
+                                            : AppColors.lightInputBorder,
+                                      )
+                                    : null,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        _isInfoNotice
+                                            ? Icons.info_outline_rounded
+                                            : Icons.error_outline_rounded,
+                                        size: 20,
+                                        color: _isInfoNotice
+                                            ? textSecondary
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .onErrorContainer,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          _statusMessage!,
+                                          style: TextStyle(
+                                            color: _isInfoNotice
+                                                ? textPrimary
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .onErrorContainer,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _errorMessage!,
-                                      style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onErrorContainer,
-                                        fontSize: 13,
+                                  if (_canRetryGoogle) ...[
+                                    const SizedBox(height: 10),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: OutlinedButton(
+                                        key: const Key(
+                                            'retryGoogleSignInButton'),
+                                        onPressed: isLoading
+                                            ? null
+                                            : _signInWithGoogle,
+                                        child: Text(l10n.retry),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -243,10 +334,56 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           AuthPrimaryButton(
                             buttonKey: const Key('signInSubmitButton'),
                             text: l10n.signIn,
-                            isLoading: isLoading,
+                            isLoading: isLoading &&
+                                _activeAction == _LoginAction.email,
+                            isDisabled: isLoading,
                             onPressed: _submitSignIn,
                           ),
                           const SizedBox(height: 16),
+
+                          // Divider ("or")
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Divider(
+                                  color: isDark
+                                      ? AppColors.darkInputBorder
+                                      : AppColors.lightInputBorder,
+                                ),
+                              ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                                child: Text(
+                                  l10n.orDivider,
+                                  style: TextStyle(
+                                    color: textSecondary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Divider(
+                                  color: isDark
+                                      ? AppColors.darkInputBorder
+                                      : AppColors.lightInputBorder,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Continue with Google button
+                          GoogleSignInButton(
+                            buttonKey: const Key('googleSignInButton'),
+                            text: l10n.continueWithGoogle,
+                            isLoading: isLoading &&
+                                _activeAction == _LoginAction.google,
+                            isDisabled: isLoading,
+                            onPressed: _signInWithGoogle,
+                          ),
+                          const SizedBox(height: 12),
 
                           // Continue as guest
                           Center(

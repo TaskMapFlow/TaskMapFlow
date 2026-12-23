@@ -56,6 +56,53 @@ class FirebaseProfileRepository implements ProfileRepository {
     }
   }
 
+  static String sanitizeInitialDisplayName(String? rawDisplayName) {
+    final trimmed = rawDisplayName?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'TaskMapFlow User';
+    }
+    if (trimmed.length <= 100) {
+      return trimmed;
+    }
+    final truncated = trimmed.substring(0, 100).trim();
+    return truncated.isEmpty ? 'TaskMapFlow User' : truncated;
+  }
+
+  @override
+  Future<Result<UserProfile>> ensureProfileExists({
+    required String userId,
+    required String displayName,
+  }) async {
+    if (userId.isEmpty) {
+      return const Err(ValidationFailure('User ID cannot be empty'));
+    }
+
+    try {
+      final docRef = _usersCol.doc(userId);
+      final profile = await _firestore.runTransaction<UserProfile>((tx) async {
+        final snapshot = await tx.get(docRef);
+        if (snapshot.exists) {
+          return UserProfileDto.fromFirestore(snapshot);
+        }
+
+        final now = DateTime.now();
+        final initialProfile = UserProfile(
+          id: userId,
+          displayName: sanitizeInitialDisplayName(displayName),
+          bio: '',
+          githubUrl: '',
+          createdAt: now,
+          updatedAt: now,
+        );
+        tx.set(docRef, UserProfileDto.toFirestore(initialProfile));
+        return initialProfile;
+      });
+      return Success(profile);
+    } catch (e) {
+      return Err(_mapException(e));
+    }
+  }
+
   @override
   Future<Result<UserProfile>> saveProfile(UserProfile profile) async {
     try {
